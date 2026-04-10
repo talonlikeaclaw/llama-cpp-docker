@@ -11,4 +11,6 @@ services:
       --host ${LLAMA_HOST}
       --ctx-size ${LLAMA_CTX_SIZE}
       --n-gpu-layers ${LLAMA_N_GPU_LAYERS}
+      --cache-type-k bf16
+      --cache-type-v bf16
     restart: unless-stopped
