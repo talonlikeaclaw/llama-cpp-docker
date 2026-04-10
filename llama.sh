@@ -161,6 +161,51 @@ cmd_pull() {
     docker pull "$LLAMA_IMAGE"
 }
 
+cmd_select() {
+    # Collect all section names except [defaults]
+    local profiles=()
+    while IFS= read -r line; do
+        profiles+=("$line")
+    done < <(grep -E '^\[' "$CONFIG_FILE" | grep -v '^\[defaults\]' | sed 's/^\[//;s/\]$//')
+
+    if [ ${#profiles[@]} -eq 0 ]; then
+        echo "No model profiles found in config.ini" >&2
+        exit 1
+    fi
+
+    echo "Available models:"
+    local i=1
+    for profile in "${profiles[@]}"; do
+        echo "  $i) $profile"
+        ((i++))
+    done
+
+    local choice
+    read -r -p "Select model [1-${#profiles[@]}]: " choice
+
+    if ! [[ "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt ${#profiles[@]} ]; then
+        echo "Invalid selection" >&2
+        exit 1
+    fi
+
+    local selected="${profiles[$((choice - 1))]}"
+
+    # Preserve LLAMA_MODELS_DIR line if already set in .env
+    local models_dir_line=""
+    if [ -f "$ENV_FILE" ]; then
+        models_dir_line=$(grep '^LLAMA_MODELS_DIR=' "$ENV_FILE" 2>/dev/null || true)
+    fi
+
+    {
+        echo "LLAMA_MODEL=$selected"
+        if [ -n "$models_dir_line" ]; then
+            echo "$models_dir_line"
+        fi
+    } > "$ENV_FILE"
+
+    echo "Selected: $selected (saved to .env)"
+}
+
 # ---------------------------------------------------------------------------
 # Allow sourcing for tests without executing main
 # ---------------------------------------------------------------------------
@@ -187,7 +232,7 @@ case "${1:-}" in
     stop)   cmd_stop ;;
     status) cmd_status ;;
     logs)   cmd_logs ;;
-    select) echo "select: not yet implemented" ;;
+    select) cmd_select ;;
     pull)   cmd_pull ;;
     *)      usage; exit 1 ;;
 esac
