@@ -116,8 +116,56 @@ compose_cmd() {
 }
 
 # ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+cmd_start() {
+    load_env
+    export_settings
+    detect_image
+    mkdir -p "$LLAMA_MODELS_DIR"
+    echo "Starting llama-server"
+    echo "  Model:      $LLAMA_MODEL ($LLAMA_MODEL_FILE)"
+    echo "  Image:      $LLAMA_IMAGE"
+    echo "  Port:       $LLAMA_PORT"
+    echo "  GPU layers: $LLAMA_N_GPU_LAYERS"
+    echo "  Models dir: $LLAMA_MODELS_DIR"
+    compose_cmd up -d
+    echo ""
+    echo "Server running at http://localhost:$LLAMA_PORT"
+}
+
+cmd_stop() {
+    docker compose --project-name llama down
+}
+
+# ---------------------------------------------------------------------------
 # Allow sourcing for tests without executing main
 # ---------------------------------------------------------------------------
 if [[ "${1:-}" == "--source-only" ]]; then
     return 0 2>/dev/null || exit 0
 fi
+
+usage() {
+    cat <<EOF
+Usage: $(basename "$0") <command>
+
+Commands:
+  start   Start the llama server with the active model
+  stop    Stop the llama server
+  status  Show server status and active model
+  logs    Follow server logs
+  select  Interactively select the active model
+  pull    Pull the Docker image for this platform
+EOF
+}
+
+case "${1:-}" in
+    start)  cmd_start ;;
+    stop)   cmd_stop ;;
+    status) echo "status: not yet implemented" ;;
+    logs)   echo "logs: not yet implemented" ;;
+    select) echo "select: not yet implemented" ;;
+    pull)   echo "pull: not yet implemented" ;;
+    *)      usage; exit 1 ;;
+esac
