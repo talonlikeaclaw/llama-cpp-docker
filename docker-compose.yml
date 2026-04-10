@@ -1,0 +1,14 @@
+services:
+  llama:
+    image: ${LLAMA_IMAGE}
+    volumes:
+      - ${LLAMA_MODELS_DIR}:/models:ro
+    ports:
+      - "${LLAMA_PORT}:${LLAMA_PORT}"
+    command: >
+      -m /models/${LLAMA_MODEL_FILE}
+      --port ${LLAMA_PORT}
+      --host ${LLAMA_HOST}
+      --ctx-size ${LLAMA_CTX_SIZE}
+      --n-gpu-layers ${LLAMA_N_GPU_LAYERS}
+    restart: unless-stopped
