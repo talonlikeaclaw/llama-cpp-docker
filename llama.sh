@@ -139,6 +139,28 @@ cmd_stop() {
     docker compose --project-name llama down
 }
 
+cmd_status() {
+    if [ -f "$ENV_FILE" ]; then
+        set -a
+        # shellcheck source=/dev/null
+        source "$ENV_FILE" 2>/dev/null || true
+        set +a
+    fi
+    echo "Active model: ${LLAMA_MODEL:-not set}"
+    echo ""
+    docker compose --project-name llama ps 2>/dev/null || echo "No container running"
+}
+
+cmd_logs() {
+    docker compose --project-name llama logs -f
+}
+
+cmd_pull() {
+    detect_image
+    echo "Pulling $LLAMA_IMAGE..."
+    docker pull "$LLAMA_IMAGE"
+}
+
 # ---------------------------------------------------------------------------
 # Allow sourcing for tests without executing main
 # ---------------------------------------------------------------------------
@@ -163,9 +185,9 @@ EOF
 case "${1:-}" in
     start)  cmd_start ;;
     stop)   cmd_stop ;;
-    status) echo "status: not yet implemented" ;;
-    logs)   echo "logs: not yet implemented" ;;
+    status) cmd_status ;;
+    logs)   cmd_logs ;;
     select) echo "select: not yet implemented" ;;
-    pull)   echo "pull: not yet implemented" ;;
+    pull)   cmd_pull ;;
     *)      usage; exit 1 ;;
 esac
